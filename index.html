@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scroll Phone — simonalcock.ie component</title>
+<link rel="preconnect" href="https://rsms.me/">
+<link rel="stylesheet" href="https://rsms.me/inter/inter.css">
+<style>
+/* ==========================================================================
+   Scroll Phone — a clay-style phone that steps through four screens on scroll.
+   Standalone: plain HTML/CSS/JS, no build step, no dependencies, no images.
+   Everything for the component is scoped under .scroll-phone.
+   ========================================================================== */
+
+.scroll-phone {
+  /* Simon Alcock tokens */
+  --sa-bg: #ffffff;
+  --sa-surface: #fafafa;
+  --sa-card: #f5f5f5;
+  --sa-border: #e0e0e0;
+  --sa-divider: #cccccc;
+  --sa-muted: #999999;
+  --sa-body: #666666;
+  --sa-title: #333333;
+  --sa-ink: #1a1a1a;
+  --sa-font: 'Inter', system-ui, -apple-system, sans-serif;
+  --sp-heading-font: var(--sa-font);   /* swap for 'EudoxusSans' on the combined site */
+
+  /* Clay phone */
+  --clay: #f3f3f3;
+  --clay-shadow:
+    inset 0 2px 1px rgba(255,255,255,.95),
+    inset 0 -10px 18px rgba(0,0,0,.06),
+    inset 8px 0 16px rgba(255,255,255,.6),
+    inset -8px 0 16px rgba(0,0,0,.035),
+    0 50px 90px -40px rgba(0,0,0,.40),
+    0 18px 30px -18px rgba(0,0,0,.18);
+  --screen: #f5f5f5;
+
+  /* How long the section scrolls: one viewport per step */
+  --sp-steps: 4;
+
+  position: relative;
+  height: calc(var(--sp-steps) * 100vh + 40vh);
+  height: calc(var(--sp-steps) * 100svh + 40svh);
+  background: var(--sa-bg);
+  color: var(--sa-title);
+  font-family: var(--sa-font);
+  -webkit-font-smoothing: antialiased;
+}
+.scroll-phone *, .scroll-phone *::before, .scroll-phone *::after { box-sizing: border-box; }
+
+/* ---------- Heading (scrolls away normally) ---------- */
+.sp-head {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: clamp(64px, 9vw, 128px) clamp(20px, 4vw, 40px) 0;
+  display: grid;
+  gap: 20px;
+}
+@media (min-width: 1024px) {
+  .sp-head { grid-template-columns: minmax(0,7fr) minmax(0,5fr); column-gap: 64px; align-items: end; }
+}
+.sp-title {
+  margin: 0;
+  font-family: var(--sp-heading-font);
+  font-weight: 500;
+  font-size: clamp(32px, 4.2vw, 50px);
+  line-height: 1.06;
+  letter-spacing: -0.035em;
+  max-width: 16ch;
+  text-wrap: balance;
+}
+.sp-intro { margin: 0; max-width: 440px; font-size: 17px; line-height: 1.6; color: var(--sa-body); }
+
+/* ---------- Sticky stage ---------- */
+.sp-sticky {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+}
+.sp-grid {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 4vw, 40px);
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto minmax(0,1fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 64px);
+}
+
+/* ---------- Step copy (left) ---------- */
+.sp-steps { list-style: none; margin: 0; padding: 0; display: grid; }
+.sp-step {
+  grid-area: 1 / 1;
+  opacity: 0;
+  translate: 0 14px;
+  transition: opacity 450ms ease, translate 600ms cubic-bezier(.22,1,.36,1);
+  pointer-events: none;
+}
+.sp-step.is-active { opacity: 1; translate: 0 0; pointer-events: auto; }
+.sp-num {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 12px; font-weight: 500; letter-spacing: .02em;
+  color: var(--sa-title);
+  font-variant-numeric: tabular-nums;
+}
+.sp-num::after { content: ""; width: 40px; height: 1px; background: var(--sa-title); }
+.sp-step h3 {
+  margin: 18px 0 12px;
+  font-size: clamp(24px, 2.4vw, 32px);
+  font-weight: 500;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.sp-step p { margin: 0; max-width: 34ch; font-size: 15px; line-height: 1.6; color: var(--sa-body); }
+
+/* ---------- Clay phone (centre) ---------- */
+.sp-device { display: flex; flex-direction: column; align-items: center; gap: 28px; }
+.sp-phone {
+  position: relative;
+  width: clamp(236px, 22vw, 300px);
+  max-height: calc(100svh - 140px);
+  aspect-ratio: 9 / 19.4;
+  padding: 10px;
+  border-radius: 48px;
+  background: var(--clay);
+  box-shadow: var(--clay-shadow);
+}
+@media (max-height: 760px) { .sp-phone { width: 232px; } }
+/* side buttons */
+.sp-phone::before, .sp-phone::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  border-radius: 3px;
+  background: var(--clay);
+  box-shadow: inset -1px 0 2px rgba(0,0,0,.08), -1px 2px 4px rgba(0,0,0,.06);
+}
+.sp-phone::before { left: -4px; top: 22%; height: 9%; }
+.sp-phone::after  { right: -4px; top: 28%; height: 14%; box-shadow: inset 1px 0 2px rgba(0,0,0,.08), 1px 2px 4px rgba(0,0,0,.06); }
+
+.sp-screen-wrap {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 38px;
+  overflow: hidden;
+  background: var(--screen);
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.05), inset 0 3px 8px rgba(0,0,0,.05);
+}
+.sp-island {
+  position: absolute; top: 10px; left: 50%; translate: -50% 0;
+  width: 32%; height: 24px; border-radius: 14px; background: var(--sa-ink); z-index: 5;
+}
+.sp-shadow {
+  width: 70%; height: 18px; margin-top: -14px;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(0,0,0,.14), transparent);
+  filter: blur(4px);
+}
+
+/* Screens */
+.sp-screen {
+  position: absolute; inset: 0;
+  padding: 52px 16px 16px;
+  display: flex; flex-direction: column;
+  opacity: 0;
+  scale: .97;
+  transition: opacity 420ms ease, scale 600ms cubic-bezier(.22,1,.36,1);
+  font-size: 12px;
+  color: var(--sa-title);
+}
+.sp-screen.is-active { opacity: 1; scale: 1; }
+.sp-bar { display: flex; align-items: center; justify-content: space-between; }
+.sp-bar b { font-size: 12px; font-weight: 600; }
+.sp-avatar { width: 20px; height: 20px; border-radius: 50%; background: #dcdcdc; box-shadow: inset 0 1px 1px #fff; }
+.sp-sub { margin-top: 10px; font-size: 10.5px; color: var(--sa-body); }
+
+/* Screen 1 — brief */
+.s1-q { margin: 22px 0 12px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+.s1-field {
+  background: #fff; border-radius: 14px; padding: 12px;
+  min-height: 64px; font-size: 11.5px; line-height: 1.5;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), inset 0 0 0 1px rgba(0,0,0,.04);
+}
+.s1-caret { display: inline-block; width: 1px; height: 1.1em; background: var(--sa-ink); vertical-align: -2px; margin-left: 1px; animation: sp-caret 1s steps(1) infinite; }
+@keyframes sp-caret { 50% { opacity: 0; } }
+.s1-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.s1-chips span {
+  padding: 5px 9px; border-radius: 999px; background: #fff; font-size: 10px; color: var(--sa-body);
+  box-shadow: inset 0 0 0 1px var(--sa-border);
+  opacity: .35; transition: opacity 300ms, box-shadow 300ms, color 300ms;
+}
+.s1-chips span.on { opacity: 1; color: var(--sa-title); box-shadow: inset 0 0 0 1px var(--sa-ink); }
+.sp-cta {
+  margin-top: auto; height: 42px; border-radius: 21px; background: var(--sa-ink); color: #fff;
+  display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 11.5px; font-weight: 500;
+}
+
+/* Wireframe thumbnails (used on screens 2 and 4) */
+.wf {
+  position: relative; border-radius: 12px; overflow: hidden; background: #fff;
+  box-shadow: 0 1px 2px rgba(0,0,0,.06), inset 0 0 0 1px rgba(0,0,0,.04);
+  opacity: 0; scale: .92;
+  transition: opacity 350ms ease, scale 450ms cubic-bezier(.22,1,.36,1);
+}
+.wf.on { opacity: 1; scale: 1; }
+.wf i { position: absolute; display: block; border-radius: 3px; background: #e6e6e6; }
+.wf i.k { background: var(--sa-ink); }
+.wf i.m { background: #c9c9c9; }
+.wf.pending { background: #ececec; box-shadow: none; }
+
+/* Screen 2 — explore */
+.s2-grid { margin-top: 12px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; max-height: 74%; }
+.s2-progress { margin-top: auto; height: 4px; border-radius: 2px; background: #e2e2e2; overflow: hidden; }
+.s2-progress span { display: block; height: 100%; width: calc(var(--t, 0) * 100%); background: var(--sa-ink); }
+
+/* Screen 3 — review */
+.s3 { padding: 0; }
+.s3-art {
+  position: absolute; inset: 0; background: #fff;
+  scale: calc(1.08 - var(--t, 0) * .08);
+  transform-origin: 50% 30%;
+}
+.s3-art .hdr { position: absolute; left: 0; right: 0; top: 0; height: 34%; background: #2a2a2a; }
+.s3-art .hdr::after { content: ""; position: absolute; left: 16px; bottom: 36px; width: 55%; height: 14px; border-radius: 4px; background: #fff; }
+.s3-art .hdr::before { content: ""; position: absolute; left: 16px; bottom: 58px; width: 30%; height: 8px; border-radius: 4px; background: #8a8a8a; }
+.s3-art .card { position: absolute; left: 14px; right: 14px; top: 29%; height: 30%; border-radius: 14px; background: #fff; box-shadow: 0 10px 24px -10px rgba(0,0,0,.25); }
+.s3-art .card i { position: absolute; left: 14px; right: 14px; height: 28px; border-radius: 8px; background: #f1f1f1; }
+.s3-art .card i:nth-child(1) { top: 14px; }
+.s3-art .card i:nth-child(2) { top: 50px; }
+.s3-art .card i:nth-child(3) { top: auto; bottom: 14px; left: 14px; right: 50%; background: #e4e4e4; }
+.s3-art .card i:nth-child(4) { top: auto; bottom: 14px; left: 54%; right: 14px; background: #e4e4e4; }
+.s3-art .btn { position: absolute; left: 14px; right: 14px; top: 64%; height: 38px; border-radius: 19px; background: var(--sa-ink); }
+.s3-art .row { position: absolute; left: 14px; height: 8px; border-radius: 4px; background: #e6e6e6; }
+.s3-tag {
+  position: absolute; top: 46px; left: 12px; z-index: 2;
+  padding: 5px 9px; border-radius: 999px; background: rgba(255,255,255,.92); font-size: 9.5px; font-weight: 500;
+  box-shadow: 0 1px 2px rgba(0,0,0,.1);
+}
+.s3-sheet {
+  position: absolute; left: 10px; right: 10px; bottom: 10px; z-index: 2;
+  display: flex; gap: 10px; align-items: center;
+  padding: 12px; border-radius: 18px; background: #fff;
+  box-shadow: 0 12px 30px -12px rgba(0,0,0,.35);
+  translate: 0 calc((1 - min(1, var(--t, 0) * 2.2)) * 130%);
+}
+.s3-sheet b { display: block; font-size: 11px; font-weight: 600; }
+.s3-sheet small { display: block; margin-top: 2px; font-size: 9.5px; color: var(--sa-body); }
+
+/* Screen 4 — ship */
+.s4-grid { margin-top: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.s4-grid .wf { aspect-ratio: 3 / 4; border-radius: 8px; }
+
+/* Check icon */
+.sp-check { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--sa-ink); display: grid; place-items: center; }
+.sp-check svg { width: 11px; height: 11px; }
+
+/* ---------- Progress segments (under the phone) ---------- */
+.sp-progress { display: flex; gap: 6px; }
+.sp-progress button {
+  position: relative; width: 28px; height: 14px; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.sp-progress button::before,
+.sp-progress button::after {
+  content: ""; position: absolute; left: 0; top: 6px; height: 2px; border-radius: 1px;
+}
+.sp-progress button::before { right: 0; background: var(--sa-border); }
+.sp-progress button::after { width: calc(var(--fill, 0) * 100%); background: var(--sa-ink); }
+.sp-progress button:focus-visible { outline: 2px solid var(--sa-ink); outline-offset: 2px; border-radius: 2px; }
+
+/* ---------- Callouts (right) ---------- */
+.sp-callouts { display: grid; justify-items: start; }
+.sp-callout {
+  grid-area: 1 / 1;
+  display: grid; gap: 10px; justify-items: start; align-content: start; align-items: start;
+  opacity: 0; translate: 16px 0;
+  transition: opacity 450ms ease, translate 600ms cubic-bezier(.22,1,.36,1);
+}
+.sp-callout.is-active { opacity: 1; translate: 0 0; }
+.sp-card {
+  min-width: 200px; padding: 14px 16px; border-radius: 14px; background: #fff;
+  border: 1px solid var(--sa-border);
+  box-shadow: 0 1px 2px rgba(51,51,51,.06), 0 14px 30px -18px rgba(51,51,51,.3);
+}
+.sp-card .k { font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #767676; }
+.sp-card b { display: block; font-size: 13px; font-weight: 600; }
+.sp-card small { display: block; margin-top: 4px; font-size: 11.5px; color: var(--sa-body); font-variant-numeric: tabular-nums; }
+.sp-card .row { display: flex; gap: 10px; align-items: center; }
+.sp-card .segs { display: flex; gap: 4px; margin-top: 10px; }
+.sp-card .segs span { width: 30px; height: 3px; border-radius: 2px; background: var(--sa-border); }
+.sp-card .segs span.on { background: var(--sa-ink); }
+.sp-pill { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--sa-border); font-size: 11px; color: var(--sa-body); background: #fff; }
+
+/* ---------- Narrow screens ---------- */
+@media (max-width: 899px) {
+  .sp-grid { grid-template-columns: 1fr; justify-items: center; gap: 22px; text-align: left; }
+  .sp-steps { width: 100%; max-width: 420px; order: 0; }
+  .sp-step h3 { margin: 10px 0 6px; font-size: 22px; }
+  .sp-step p { font-size: 14px; }
+  .sp-device { order: 1; gap: 18px; }
+  .sp-phone { width: min(220px, 54vw); max-height: calc(100svh - 260px); }
+  .sp-callouts { display: none; }
+}
+
+/* ---------- Reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .scroll-phone .sp-step, .scroll-phone .sp-screen, .scroll-phone .sp-callout, .scroll-phone .wf { transition: none; }
+  .scroll-phone .s1-caret { animation: none; }
+  .scroll-phone .s3-art { scale: 1; }
+}
+
+/* Demo-only spacer so the page scrolls past the component */
+.demo-spacer { height: 60vh; display: grid; place-items: center; font: 14px/1.4 'Inter', sans-serif; color: #999; }
+body { margin: 0; }
+</style>
+</head>
+<body>
+
+<!-- ======================= Component ======================= -->
+<section class="scroll-phone" aria-labelledby="sp-title" data-scroll-phone>
+  <div class="sp-head">
+    <h2 class="sp-title" id="sp-title">From first brief to shipped</h2>
+    <p class="sp-intro">Every project runs the same loop: brief, explore, review, ship. One process, repeated until the work holds up to a close look.</p>
+  </div>
+
+  <div class="sp-sticky">
+    <div class="sp-grid">
+
+      <!-- Step copy -->
+      <ol class="sp-steps">
+        <li class="sp-step is-active">
+          <span class="sp-num">01</span>
+          <h3>Start with the brief</h3>
+          <p>Write the problem down in plain words: who it's for, what has to change, and how we'll know it worked.</p>
+        </li>
+        <li class="sp-step">
+          <span class="sp-num">02</span>
+          <h3>Explore directions</h3>
+          <p>Several routes are sketched side by side, each a different read on the brief. Pick one and push it further.</p>
+        </li>
+        <li class="sp-step">
+          <span class="sp-num">03</span>
+          <h3>The review pass</h3>
+          <p>Every screen is checked at full size against the brief and the design system. If it wouldn't survive a close look, it doesn't go forward.</p>
+        </li>
+        <li class="sp-step">
+          <span class="sp-num">04</span>
+          <h3>Straight into build</h3>
+          <p>Approved designs hand off with tokens, components and specs ready for development. Nothing left to tidy up.</p>
+        </li>
+      </ol>
+
+      <!-- Phone -->
+      <div class="sp-device">
+        <div class="sp-phone" aria-hidden="true">
+          <div class="sp-screen-wrap">
+            <span class="sp-island"></span>
+
+            <!-- 1. Brief -->
+            <div class="sp-screen is-active" data-screen="0">
+              <div class="sp-bar"><b>New project</b><span class="sp-avatar"></span></div>
+              <div class="s1-q">What are we solving?</div>
+              <div class="s1-field"><span data-type="Make booking a flight feel calm on a phone, start to finish in under a minute."></span><span class="s1-caret"></span></div>
+              <div class="s1-chips"><span>Mobile</span><span>Booking</span><span>Accessibility</span><span>Research</span></div>
+              <div class="sp-cta">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8"/></svg>
+                Start exploring
+              </div>
+            </div>
+
+            <!-- 2. Explore -->
+            <div class="sp-screen" data-screen="1">
+              <div class="sp-bar"><b>Exploring</b><span class="sp-avatar"></span></div>
+              <div class="sp-sub">4 directions · round 2</div>
+              <div class="s2-grid">
+                <div class="wf"><i class="k" style="left:0;right:0;top:0;height:38%"></i><i style="left:10%;right:30%;top:48%;height:7%"></i><i style="left:10%;right:50%;top:60%;height:7%"></i><i class="k" style="left:10%;right:10%;bottom:10%;height:12%;border-radius:8px"></i></div>
+                <div class="wf"><i style="left:10%;width:40%;top:10%;height:7%"></i><i class="m" style="left:10%;right:10%;top:24%;height:30%;border-radius:8px"></i><i style="left:10%;right:10%;top:60%;height:7%"></i><i style="left:10%;right:40%;top:71%;height:7%"></i></div>
+                <div class="wf"><i class="m" style="left:0;right:0;top:0;height:22%"></i><i style="left:10%;width:35%;top:30%;height:26%;border-radius:6px"></i><i style="right:10%;width:35%;top:30%;height:26%;border-radius:6px"></i><i class="k" style="left:10%;right:10%;bottom:10%;height:12%;border-radius:8px"></i></div>
+                <div class="wf pending"></div>
+              </div>
+              <div class="s2-progress"><span></span></div>
+            </div>
+
+            <!-- 3. Review -->
+            <div class="sp-screen s3" data-screen="2">
+              <div class="s3-art">
+                <div class="hdr"></div>
+                <div class="card"><i></i><i></i><i></i><i></i></div>
+                <div class="btn"></div>
+                <div class="row" style="top:76%;width:60%"></div>
+                <div class="row" style="top:80%;width:40%"></div>
+              </div>
+              <span class="s3-tag">Direction 3 of 4</span>
+              <div class="s3-sheet">
+                <span class="sp-check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5l4.5-5"/></svg></span>
+                <span><b>Passed review</b><small>AA contrast · On-system</small></span>
+              </div>
+            </div>
+
+            <!-- 4. Ship -->
+            <div class="sp-screen" data-screen="3">
+              <div class="sp-bar"><b>Handed off</b><span class="sp-avatar"></span></div>
+              <div class="sp-sub">Specs, tokens and components ready for build</div>
+              <div class="s4-grid"></div>
+            </div>
+          </div>
+        </div>
+        <span class="sp-shadow" aria-hidden="true"></span>
+        <div class="sp-progress" role="group" aria-label="Jump to step">
+          <button type="button" aria-label="Step 1: Start with the brief"></button>
+          <button type="button" aria-label="Step 2: Explore directions"></button>
+          <button type="button" aria-label="Step 3: The review pass"></button>
+          <button type="button" aria-label="Step 4: Straight into build"></button>
+        </div>
+      </div>
+
+      <!-- Callouts -->
+      <div class="sp-callouts" aria-hidden="true">
+        <div class="sp-callout is-active">
+          <div class="sp-card"><span class="k">Success measure</span><b style="margin-top:6px">Booked in under 60s</b><small>Mobile · first-time users</small></div>
+          <span class="sp-pill">Shared with the team</span>
+        </div>
+        <div class="sp-callout">
+          <div class="sp-card"><div class="row" style="justify-content:space-between"><b>Sketching directions</b><small style="margin:0" data-count>1 / 4</small></div><div class="segs"><span></span><span></span><span></span><span></span></div></div>
+          <span class="sp-pill">Low-fi first</span>
+        </div>
+        <div class="sp-callout">
+          <div class="sp-card"><div class="row"><span class="sp-check"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2 5 8.5l4.5-5"/></svg></span><span><b>Passed review</b><small style="margin-top:2px">AA contrast · 8px grid</small></span></div></div>
+          <span class="sp-pill">× 2 directions parked</span>
+        </div>
+        <div class="sp-callout">
+          <div class="sp-card"><b>Ready for development</b><small>24 screens · 1 component library</small></div>
+          <span class="sp-pill">Synced to Figma</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+<!-- ===================== /Component ======================== -->
+
+<div class="demo-spacer">End of component</div>
+
+<script>
+(function () {
+  const STEPS = 4;
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+  function initScrollPhone(root) {
+    const steps = root.querySelectorAll(".sp-step");
+    const screens = root.querySelectorAll(".sp-screen");
+    const callouts = root.querySelectorAll(".sp-callout");
+    const segs = root.querySelectorAll(".sp-progress button");
+    const sticky = root.querySelector(".sp-sticky");
+
+    // Screen 1: typing + chips
+    const typeEl = root.querySelector("[data-type]");
+    const fullText = typeEl.dataset.type;
+    const chips = root.querySelectorAll(".s1-chips span");
+    // Screen 2: tiles + progress
+    const s2Tiles = root.querySelectorAll(".s2-grid .wf");
+    const s2Count = root.querySelector("[data-count]");
+    const s2Segs = root.querySelectorAll(".sp-callout:nth-child(2) .segs span");
+    // Screen 4: build a 3×3 grid of wireframe thumbs
+    const s4Grid = root.querySelector(".s4-grid");
+    const thumbs = [
+      '<i class="k" style="left:0;right:0;top:0;height:30%"></i><i style="left:12%;right:30%;top:40%;height:8%"></i><i class="k" style="left:12%;right:12%;bottom:10%;height:12%;border-radius:6px"></i>',
+      '<i class="m" style="left:12%;right:12%;top:10%;height:40%;border-radius:6px"></i><i style="left:12%;right:12%;top:58%;height:8%"></i><i style="left:12%;right:40%;top:70%;height:8%"></i>',
+      '<i style="left:12%;right:12%;top:12%;height:10%"></i><i style="left:12%;right:12%;top:28%;height:10%"></i><i style="left:12%;right:12%;top:44%;height:10%"></i><i class="k" style="left:12%;right:12%;bottom:10%;height:12%;border-radius:6px"></i>',
+      '<i class="m" style="left:0;right:0;top:0;height:45%"></i><i style="left:12%;right:20%;top:55%;height:8%"></i><i style="left:12%;right:45%;top:67%;height:8%"></i>',
+      '<i class="k" style="left:12%;width:30%;top:12%;aspect-ratio:1;border-radius:50%"></i><i style="left:12%;right:12%;top:46%;height:8%"></i><i style="left:12%;right:30%;top:58%;height:8%"></i>',
+      '<i style="left:12%;width:34%;top:12%;height:30%;border-radius:5px"></i><i style="right:12%;width:34%;top:12%;height:30%;border-radius:5px"></i><i style="left:12%;width:34%;top:48%;height:30%;border-radius:5px"></i><i class="m" style="right:12%;width:34%;top:48%;height:30%;border-radius:5px"></i>',
+      '<i class="k" style="left:0;right:0;top:0;height:18%"></i><i class="m" style="left:12%;right:12%;top:26%;height:28%;border-radius:6px"></i><i style="left:12%;right:12%;top:62%;height:8%"></i>',
+      '<i style="left:12%;right:12%;top:14%;height:8%"></i><i class="m" style="left:12%;right:12%;top:28%;height:44%;border-radius:6px"></i><i class="k" style="left:12%;right:50%;bottom:10%;height:10%;border-radius:6px"></i>',
+      '<i class="m" style="left:0;right:0;top:0;height:60%"></i><i style="left:12%;right:20%;top:68%;height:8%"></i><i class="k" style="left:12%;right:12%;bottom:8%;height:10%;border-radius:6px"></i>'
+    ];
+    s4Grid.innerHTML = thumbs.map(t => `<div class="wf">${t}</div>`).join("");
+    const s4Tiles = s4Grid.querySelectorAll(".wf");
+
+    let current = -1;
+
+    function setStep(i) {
+      if (i === current) return;
+      current = i;
+      [steps, screens, callouts].forEach(list => list.forEach((el, k) => el.classList.toggle("is-active", k === i)));
+      root.dataset.step = i + 1;
+    }
+
+    function update() {
+      const r = root.getBoundingClientRect();
+      const head = root.querySelector(".sp-head").offsetHeight;
+      const total = root.offsetHeight - head - sticky.offsetHeight;
+      const p = clamp((-r.top - head) / total, 0, 0.9999);
+      const pos = p * STEPS;
+      const step = Math.floor(pos);
+      setStep(step);
+
+      // local progress (0–1) per step
+      const t = (i) => clamp(pos - i, 0, 1);
+      segs.forEach((b, i) => b.style.setProperty("--fill", t(i)));
+      screens.forEach((s, i) => s.style.setProperty("--t", t(i)));
+
+      // 1 — typing and chips
+      const t0 = clamp(t(0) / 0.7, 0, 1);
+      typeEl.textContent = fullText.slice(0, Math.round(fullText.length * t0));
+      chips.forEach((c, k) => c.classList.toggle("on", t(0) > 0.35 + k * 0.12));
+
+      // 2 — directions appear one by one
+      const t1 = t(1);
+      let n = 0;
+      s2Tiles.forEach((tile, k) => {
+        const on = t1 > k * 0.22 || step > 1;
+        tile.classList.toggle("on", on);
+        if (on && k < 3) n++;
+      });
+      const shown = Math.max(1, Math.min(4, Math.floor(t1 * 4) + 1));
+      if (s2Count) s2Count.textContent = `${step > 1 ? 4 : shown} / 4`;
+      s2Segs.forEach((s, k) => s.classList.toggle("on", k < (step > 1 ? 4 : shown)));
+
+      // 4 — handoff grid fills in
+      s4Tiles.forEach((tile, k) => tile.classList.toggle("on", t(3) > k * 0.07));
+    }
+
+    let ticking = false;
+    const onScroll = () => {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(() => { ticking = false; update(); });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    update();
+
+    // Progress segments jump to a step
+    segs.forEach((b, i) => b.addEventListener("click", () => {
+      const head = root.querySelector(".sp-head").offsetHeight;
+      const total = root.offsetHeight - head - sticky.offsetHeight;
+      const top = root.getBoundingClientRect().top + window.scrollY + head + total * ((i + 0.55) / STEPS);
+      const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      window.scrollTo({ top, behavior: reduce ? "auto" : "smooth" });
+    }));
+  }
+
+  document.querySelectorAll("[data-scroll-phone]").forEach(initScrollPhone);
+})();
+</script>
+</body>
+</html>
